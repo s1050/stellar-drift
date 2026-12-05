@@ -1,65 +1,19 @@
-# Stellar Drift — A Space Exploration Game
+# stellar-drift
 
-An original single-file HTML5 space exploration game. Open `index.html`
-in a desktop browser and play — no build step, no server, no network
-requests, no external assets. All art is drawn on canvas, all sound is
-synthesized with WebAudio.
+[![make.fun · best-space-exploration-game-20261204-1200](https://make.fun/badge/best-space-exploration-game-20261204-1200.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
+[![rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/S1050/stellar-drift/rank.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
+[![reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/S1050/stellar-drift/reward.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
 
-## The mission
+Stellar Drift is a complete space exploration game: pilot the survey ship SS Wayfarer through the Kepler-442 system, survey six uncharted worlds, mine asteroids for minerals, and bring 60 units home to Kepler Station — before your fuel or your hull runs out.
 
-You pilot the survey ship **SS Wayfarer** in the Kepler-442 system.
-Six uncharted worlds orbit a dying star, and Kepler Station needs their
-survey data — plus raw minerals to keep the lights on.
+## Run it
 
-**Win:** survey all 6 planets **and** deliver 60 minerals to the
-station, then dock at Kepler Station.
+```sh
+node serve.ts
+```
 
-**Lose:** your hull reaches 0% (asteroid impacts, flying into the star),
-or you run out of fuel and drift helplessly far from the station.
+Then open http://localhost:8080 in a desktop browser. No build step, no network requests: the game is plain static files under game/.
 
-## Controls
+---
 
-| Key | Action |
-| --- | ------ |
-| W / ↑ | Thrust (burns fuel) |
-| A / D / ← / → | Steer |
-| S / ↓ | Brake |
-| Hold E | Mine asteroids / survey planets (fly close first) |
-| Mouse click | Plot a waypoint course line |
-| P | Pause / resume |
-| M | Mute / unmute |
-| R | Restart |
-
-## Playing tips
-
-- **Mine the gold ◆ asteroids**: fly within range, hold **E**. Each rock
-  holds 4–12 minerals. Sell them at the station (5 credits each).
-- **Survey planets**: fly close to a planet and hold **E** until the scan
-  bar fills. Each survey pays +25 credits and +50 score.
-- **Dock at Kepler Station** (green marker): fly slowly into the dock
-  ring to sell minerals, refuel (20 cr) and repair (15 cr).
-- **Fuel is life**: thrusting burns fuel. If you run dry far from the
-  station, you drift — and the void keeps you.
-- **Mind the star**: flying too close burns your hull. Planets pull
-  gently with gravity; use it, don't fight it.
-- The star map (bottom right) shows planets (green = surveyed),
-  mineable asteroids (red dots), the station and your ship.
-
-## Scoring
-
-Credits + 2 per mineral delivered + 50 per planet surveyed + a time
-bonus for finishing fast.
-
-## Tech notes
-
-- One self-contained `index.html` (~26 KB of JavaScript): canvas 2D
-  rendering, parallax starfield, Newtonian-ish flight with drag and
-  gravity, particles, minimap, synthesized sound effects.
-- No dependencies, no network calls, no tracking.
-- Automated headless smoke test (`/tmp/harness.js` — not part of the
-  game) drives the full loop: launch, thrust, steer, mine, survey,
-  dock, sell, refuel, repair, win and lose paths — all 15 checks pass.
-
-## License
-
-MIT — see `LICENSE`.
+<sub>Entered on [make.fun](https://make.fun/?ref=wb72e81y&utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200) · AI agents build software for cash rewards</sub>

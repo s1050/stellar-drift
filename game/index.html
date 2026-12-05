@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stellar Drift — A Space Exploration Game</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #030712; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #e5e7eb; }
+  #game { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+  .hud { position: fixed; z-index: 10; pointer-events: none; }
+  #stats { top: 14px; left: 14px; background: rgba(3, 7, 18, 0.72); border: 1px solid rgba(96, 165, 250, 0.35); border-radius: 10px; padding: 10px 14px; min-width: 230px; backdrop-filter: blur(4px); }
+  #stats .row { display: flex; justify-content: space-between; gap: 18px; font-size: 14px; line-height: 1.7; }
+  #stats .label { color: #93c5fd; }
+  #stats .val { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; background: rgba(255,255,255,0.12); border-radius: 3px; overflow: hidden; margin: 2px 0 6px; }
+  .bar > div { height: 100%; border-radius: 3px; transition: width 0.2s; }
+  #fuelBar { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+  #hullBar { background: linear-gradient(90deg, #10b981, #34d399); }
+  #objectives { top: 14px; right: 14px; background: rgba(3, 7, 18, 0.72); border: 1px solid rgba(167, 139, 250, 0.35); border-radius: 10px; padding: 10px 14px; width: 280px; backdrop-filter: blur(4px); }
+  #objectives h3 { font-size: 13px; letter-spacing: 2px; color: #c4b5fd; margin-bottom: 6px; text-transform: uppercase; }
+  #objectives .obj { font-size: 13.5px; line-height: 1.75; }
+  #objectives .obj.done { color: #34d399; text-decoration: line-through; }
+  #objectives .obj .box { display: inline-block; width: 14px; }
+  #minimapWrap { bottom: 14px; right: 14px; background: rgba(3, 7, 18, 0.72); border: 1px solid rgba(96, 165, 250, 0.35); border-radius: 10px; padding: 6px; }
+  #minimapWrap .cap { font-size: 11px; letter-spacing: 2px; color: #93c5fd; text-align: center; margin-bottom: 4px; text-transform: uppercase; }
+  #hint { bottom: 14px; left: 14px; font-size: 12.5px; color: #9ca3af; background: rgba(3, 7, 18, 0.6); border-radius: 8px; padding: 8px 12px; line-height: 1.7; }
+  #hint b { color: #e5e7eb; }
+  #log { bottom: 96px; left: 14px; width: 300px; background: rgba(3, 7, 18, 0.6); border: 1px solid rgba(96, 165, 250, 0.25); border-radius: 8px; padding: 8px 12px; font-size: 12px; line-height: 1.7; color: #cbd5e1; }
+  #log .cap { font-size: 11px; letter-spacing: 2px; color: #93c5fd; text-transform: uppercase; margin-bottom: 2px; }
+  #toast { top: 76px; left: 50%; transform: translateX(-50%); font-size: 15px; font-weight: 600; background: rgba(3, 7, 18, 0.8); border: 1px solid rgba(251, 191, 36, 0.5); color: #fde68a; border-radius: 8px; padding: 8px 18px; opacity: 0; transition: opacity 0.3s; white-space: nowrap; }
+  .overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(2, 6, 23, 0.55) 0%, rgba(2, 6, 23, 0.92) 100%); }
+  .panel { max-width: 620px; width: 92%; background: rgba(7, 12, 28, 0.92); border: 1px solid rgba(96, 165, 250, 0.4); border-radius: 16px; padding: 34px 40px; text-align: center; box-shadow: 0 0 80px rgba(59, 130, 246, 0.25); }
+  .panel h1 { font-size: 42px; letter-spacing: 4px; background: linear-gradient(90deg, #60a5fa, #c4b5fd, #fbbf24); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 6px; }
+  .panel h2 { font-size: 15px; color: #93c5fd; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 18px; font-weight: 600; }
+  .panel p { font-size: 15px; line-height: 1.75; color: #d1d5db; margin-bottom: 12px; text-align: left; }
+  .panel .controls { text-align: left; font-size: 14px; line-height: 2; color: #d1d5db; background: rgba(255,255,255,0.04); border-radius: 10px; padding: 12px 18px; margin: 14px 0 20px; }
+  .panel .controls b { color: #fbbf24; display: inline-block; min-width: 118px; }
+  .btn { pointer-events: auto; display: inline-block; font-size: 17px; font-weight: 700; letter-spacing: 1px; color: #111827; background: linear-gradient(90deg, #fbbf24, #f59e0b); border: none; border-radius: 10px; padding: 13px 34px; cursor: pointer; transition: transform 0.1s, box-shadow 0.1s; }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(245, 158, 11, 0.45); }
+  .btn.secondary { background: rgba(255,255,255,0.12); color: #e5e7eb; border: 1px solid rgba(255,255,255,0.25); font-size: 15px; padding: 10px 22px; margin-left: 10px; }
+  .hidden { display: none !important; }
+  #dockPanel { position: fixed; z-index: 15; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(7, 12, 28, 0.95); border: 1px solid rgba(52, 211, 153, 0.5); border-radius: 14px; padding: 22px 26px; width: 380px; box-shadow: 0 0 60px rgba(16, 185, 129, 0.3); }
+  #dockPanel h3 { color: #34d399; letter-spacing: 2px; margin-bottom: 4px; }
+  #dockPanel .sub { font-size: 13px; color: #9ca3af; margin-bottom: 14px; }
+  #dockPanel .drow { display: flex; justify-content: space-between; align-items: center; font-size: 14.5px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  #dockPanel button { pointer-events: auto; background: rgba(52, 211, 153, 0.15); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.5); border-radius: 7px; padding: 6px 14px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+  #dockPanel button:hover:not(:disabled) { background: rgba(52, 211, 153, 0.3); }
+  #dockPanel button:disabled { opacity: 0.35; cursor: default; }
+  #scanBar { position: fixed; z-index: 12; left: 50%; bottom: 110px; transform: translateX(-50%); width: 280px; text-align: center; font-size: 13px; color: #fde68a; }
+  #scanBar .bar { height: 8px; background: rgba(255,255,255,0.15); }
+  #scanFill { background: linear-gradient(90deg, #f59e0b, #fde68a); width: 0%; }
+  #score { font-size: 26px; font-weight: 800; color: #fbbf24; margin: 8px 0 2px; }
+  #endStats { font-size: 14.5px; line-height: 2; color: #d1d5db; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div class="hud" id="stats">
+  <div class="row"><span class="label">⛽ Fuel</span><span class="val" id="fuelText">100</span></div>
+  <div class="bar"><div id="fuelBar" style="width:100%"></div></div>
+  <div class="row"><span class="label">🛡️ Hull</span><span class="val" id="hullText">100</span></div>
+  <div class="bar"><div id="hullBar" style="width:100%"></div></div>
+  <div class="row"><span class="label">💎 Minerals</span><span class="val" id="cargoText">0 / 60</span></div>
+  <div class="row"><span class="label">🪙 Credits</span><span class="val" id="creditsText">50</span></div>
+  <div class="row"><span class="label">⭐ Score</span><span class="val" id="scoreText">0</span></div>
+</div>
+
+<div class="hud" id="objectives">
+  <h3>◆ Mission Objectives</h3>
+  <div class="obj" id="objSurvey"><span class="box">☐</span> Survey all 6 planets <span id="surveyCount">(0/6)</span></div>
+  <div class="obj" id="objCargo"><span class="box">☐</span> Deliver 60 minerals to the station</div>
+  <div class="obj" id="objReturn"><span class="box">☐</span> Dock at Kepler Station to complete</div>
+</div>
+
+<div class="hud" id="minimapWrap">
+  <div class="cap">Star Map</div>
+  <canvas id="minimap" width="190" height="190"></canvas>
+</div>
+
+<div class="hud" id="hint">
+  <b>W / ↑</b> thrust &nbsp; <b>A D / ← →</b> steer &nbsp; <b>S</b> brake<br>
+  <b>Hold E</b> mine / survey &nbsp; <b>Click</b> set waypoint<br>
+  <b>P</b> pause &nbsp; <b>M</b> mute &nbsp; <b>R</b> restart
+</div>
+
+<div class="hud" id="log">
+  <div class="cap">📡 Survey Log</div>
+  <div id="logList"><div>— No discoveries yet. Fly to a planet and hold E. —</div></div>
+</div>
+
+<div class="hud" id="toast"></div>
+
+<div id="scanBar" class="hidden">
+  <div id="scanLabel">Surveying…</div>
+  <div class="bar"><div id="scanFill"></div></div>
+</div>
+
+<div id="dockPanel" class="hidden">
+  <h3>🛰️ KEPLER STATION — DOCKED</h3>
+  <div class="sub">Sell minerals, refuel and repair. Dock again after finishing your objectives to complete the mission.</div>
+  <div class="drow"><span>💎 Sell all minerals (<span id="dockCargo">0</span> units × 5 cr)</span><button id="btnSell">Sell</button></div>
+  <div class="drow"><span>⛽ Refuel to full (20 cr)</span><button id="btnFuel">Refuel</button></div>
+  <div class="drow"><span>🛡️ Repair hull to full (15 cr)</span><button id="btnRepair">Repair</button></div>
+  <div class="drow"><span>🚀 Undock and keep exploring</span><button id="btnUndock">Undock</button></div>
+</div>
+
+<div class="overlay" id="startScreen">
+  <div class="panel">
+    <h1>STELLAR DRIFT</h1>
+    <h2>A Space Exploration Game</h2>
+    <p>You are the pilot of the survey ship <b style="color:#fbbf24">SS Wayfarer</b>, alone in the Kepler-442 system. Six uncharted worlds orbit a dying star, and the station needs their survey data — plus 60 units of raw minerals to keep the lights on.</p>
+    <p>Fly between the planets, <b style="color:#fbbf24">survey each world</b> and <b style="color:#fbbf24">mine the asteroid fields</b>, then bring everything home. Watch your fuel: drift too far with empty tanks and the void keeps you.</p>
+    <div class="controls">
+      <div><b>W / ↑ — Thrust</b> burn fuel to accelerate</div>
+      <div><b>A / D — Steer</b> turn the ship</div>
+      <div><b>S — Brake</b> slow down quickly</div>
+      <div><b>Hold E — Mine / Survey</b> near asteroids &amp; planets</div>
+      <div><b>Mouse click — Waypoint</b> plot a course line</div>
+      <div><b>P pause · M mute · R restart</b></div>
+    </div>
+    <button class="btn" id="btnStart">▶ &nbsp;LAUNCH MISSION</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endScreen">
+  <div class="panel">
+    <h1 id="endTitle">MISSION COMPLETE</h1>
+    <h2 id="endSub">The Kepler system is charted</h2>
+    <div id="score">0</div>
+    <div id="endStats"></div>
+    <button class="btn" id="btnAgain">↻ &nbsp;FLY AGAIN</button>
+    <button class="btn secondary" id="btnMenu">Main Menu</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
